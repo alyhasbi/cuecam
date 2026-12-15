@@ -4,9 +4,10 @@ import * as login from '../lib/login.js';
 import * as logout from '../lib/logout.js';
 import * as state from '../lib/state.js';
 import * as action from '../lib/action.js';
+import * as health from '../lib/health.js';
 import { json } from '../lib/core.js';
 
-const routes = { login, logout, state, action };
+const routes = { login, logout, state, action, health };
 
 function pick(request) {
   const url = new URL(request.url);
