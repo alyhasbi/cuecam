@@ -11,7 +11,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
     if (url.pathname.startsWith('/api/')) {
-      const name = url.pathname.slice(5).replace(/[^a-z]/g, '');
+      const name = 'main'; url.searchParams.set('p', url.pathname.slice(5));
       const mod = await import(path.join(root, 'api', name + '.js'));
       const fn = mod[req.method];
       if (!fn) { res.writeHead(405).end(); return; }

@@ -17,5 +17,11 @@
   ],
   "regions": [
     "sin1"
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path((?!main$).*)",
+      "destination": "/api/main?p=:path"
+    }
   ]
 }

@@ -26,7 +26,7 @@ async function poll() {
   try {
     const j = await api('/api/state?v=' + (S?.v || 0));
     failCount = 0; setConn(true);
-    if (!j.same) { S = j; role = j.role; render(); }
+    if (!j.same) { S = j; role = j.role; heal(); render(); }
   } catch { failCount++; if (role) setConn(false); }
   if (role) pollTimer = setTimeout(poll, document.hidden ? 3000 : (failCount ? 2000 : 600));
 }
@@ -34,6 +34,24 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ro
 function setConn(ok) {
   for (const id of ['ctlDot', 'swDot']) { const d = $(id); d.classList.toggle('on', ok); d.classList.toggle('bad', !ok); }
   $('ctlStat').textContent = ok ? 'Tersambung' : 'Koneksi terputus';
+}
+
+/* Tanpa database server bisa kosong lagi setelah restart.
+   Browser sutradara menyimpan salinan state dan mengirimkannya kembali. */
+let healing = false;
+async function heal() {
+  if (role !== 'control' || !S) return;
+  if (S.v) {
+    if (!S.persistent) { try { localStorage.setItem('cuecam_backup', JSON.stringify({ config: S.config, program: S.program, preview: S.preview, last: S.last, history: S.history })); } catch {} }
+    return;
+  }
+  if (healing || S.persistent) return;
+  let backup = null;
+  try { backup = JSON.parse(localStorage.getItem('cuecam_backup') || 'null'); } catch {}
+  if (!backup) return;
+  healing = true;
+  try { await api('/api/action', { type: 'restore', state: backup }); S.v = 0; setTimeout(poll, 50); } catch {}
+  healing = false;
 }
 
 /* ---------------- routing ---------------- */
@@ -239,7 +257,7 @@ document.addEventListener('visibilitychange', async () => {
 
 /* ---------------- boot ---------------- */
 (async () => {
-  try { const j = await api('/api/state'); S = j; role = j.role; setConn(true); route(); poll(); }
+  try { const j = await api('/api/state'); S = j; role = j.role; setConn(true); heal(); route(); poll(); }
   catch { show('login'); }
 })();
 })();

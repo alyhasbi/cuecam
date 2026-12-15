@@ -16,7 +16,7 @@ Login tersimpan 30 hari per perangkat.
 | `AUTH_SECRET` | Kunci untuk menandatangani cookie login |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Otomatis terisi saat Upstash Redis disambungkan dari Vercel Marketplace |
 
-Tanpa Redis aplikasi tetap jalan dalam mode sementara (memori server), tapi cue bisa hilang. Sambungkan Upstash Redis lewat tab Storage di project Vercel, lalu redeploy.
+Tanpa database aplikasi tetap jalan: semua endpoint ada di satu function sehingga berbagi memori, dan browser sutradara menyimpan cadangan state lalu mengirimkannya ulang kalau server restart. Untuk lebih andal, sambungkan Upstash Redis lewat tab Storage di project Vercel, lalu redeploy.
 
 ## Jalankan lokal
 ```
