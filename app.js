@@ -5,6 +5,7 @@ const hhmm = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', min
 
 let S = null, role = null;
 let sel = { trans: null, src: null };
+let flashSeen = undefined, mirrorFlash = undefined;
 let pollTimer = null, failCount = 0, shownId = null, audioCtx = null, wake = null;
 
 try { sel = { ...sel, ...JSON.parse(localStorage.getItem('cuecam_sel2') || '{}') }; } catch {}
@@ -117,6 +118,9 @@ function renderControl() {
   $('mTrans').textContent = q ? q.trans : '';
   $('mDesc').textContent = q ? q.desc : 'Belum ada perintah';
   $('mMeta').textContent = q ? 'Dikirim ' + hhmm(q.t) : '';
+  const mf = S.flash?.id || null;
+  if (mirrorFlash === undefined) mirrorFlash = mf;
+  else if (mf && mf !== mirrorFlash) { mirrorFlash = mf; strobe($('mirror')); }
   if (q && $('mirror').dataset.id !== q.id) {
     const had = !!$('mirror').dataset.id;
     $('mirror').dataset.id = q.id;
@@ -142,12 +146,15 @@ $('desc').oninput = paintSel;
 $('desc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(); } };
 $('send').onclick = () => send();
 $('clearHist').onclick = () => act({ type: 'clearHistory' });
+$('flashBtn').onclick = () => act({ type: 'flash' });
+function strobe(el) { el.classList.remove('strobe', 'flash', 'flashT'); void el.offsetWidth; el.classList.add('strobe'); clearTimeout(el._st); el._st = setTimeout(() => el.classList.remove('strobe'), 2500); }
 $('hist').onclick = e => { const b = e.target.closest('button'); if (!b) return; const h = S.history[+b.dataset.i]; if (h) act({ type: 'cue', src: h.src, trans: h.trans, desc: h.desc }); };
 document.addEventListener('keydown', e => {
   if (view() !== 'control' || !$('settings').classList.contains('hide')) return;
   if (e.target.matches('input,textarea')) return;
   const n = Number(e.key);
   if (n >= 1 && n <= 9 && srcs()[n - 1]) { sel.src = srcs()[n - 1].id; paintSel(); }
+  if (e.key === 'f' || e.key === 'F') act({ type: 'flash' });
 });
 async function act(body) {
   try { await api('/api/action', body); await poll(); }
@@ -196,6 +203,14 @@ $('setForm').addEventListener('submit', async e => {
 function renderSwitcher() {
   $('swMenu').classList.toggle('hide', role !== 'control');
   $('swTitle').textContent = S.config.title;
+  const fid = S.flash?.id || null;
+  if (flashSeen === undefined) flashSeen = fid;
+  else if (fid && fid !== flashSeen) {
+    flashSeen = fid;
+    strobe($('sw'));
+    beep(1320, 4);
+    try { navigator.vibrate && navigator.vibrate([200, 80, 200, 80, 200]); } catch {}
+  }
   const q = S.last;
   const acked = q && S.ack?.id === q.id;
   $('ackBtn').disabled = !q || acked;

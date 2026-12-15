@@ -127,3 +127,9 @@ textarea{resize:vertical;font-size:15px}
 .mDesc{font-family:Archivo;font-weight:700;font-size:18px;margin-top:6px;overflow-wrap:anywhere}
 .mMeta{color:var(--mute);font-size:12px;margin-top:8px}
 .ackstat{font-size:18px}
+.sendrow{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;margin-top:16px}
+.sendrow .sendbtn{margin-top:0}
+.flashbtn{min-height:72px;font-family:Archivo;font-weight:900;font-size:22px;background:#fff;color:#111;border-color:#fff}
+#sw.strobe,.mirror.strobe{animation:strobe 2.4s steps(1,end)}
+@keyframes strobe{0%,16%,32%,48%,64%,80%{background:#fff}8%,24%,40%,56%,72%,88%{background:var(--acc)}96%,100%{background:#000}}
+#sw.strobe .main *,#sw.strobe .top span{color:#000!important}
