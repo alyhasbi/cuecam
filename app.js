@@ -112,6 +112,16 @@ function renderControl() {
   const acked = S.last && S.ack?.id === S.last.id;
   $('ackStat').textContent = !S.last ? 'Belum ada perintah' : acked ? 'Diterima ✓ ' + hhmm(S.ack.t) : 'Terkirim, menunggu OK';
   $('ackStat').classList.toggle('ok', !!acked);
+  const q = S.last;
+  $('mSrc').textContent = q ? srcName(q.src) : 'MENUNGGU';
+  $('mTrans').textContent = q ? q.trans : '';
+  $('mDesc').textContent = q ? q.desc : 'Belum ada perintah';
+  $('mMeta').textContent = q ? 'Dikirim ' + hhmm(q.t) : '';
+  if (q && $('mirror').dataset.id !== q.id) {
+    const had = !!$('mirror').dataset.id;
+    $('mirror').dataset.id = q.id;
+    if (had) { const m = $('mirror'); m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); }
+  }
   paintSel();
   $('hist').innerHTML = S.history.slice(0, 40).map((h, i) =>
     `<li><span class="t">${esc(hhmm(h.t))}</span><span class="x"><b>${esc(srcName(h.src))}</b> ${esc(h.trans)}${h.desc ? ' · ' + esc(h.desc) : ''}</span><button data-i="${i}">Ulang</button></li>`

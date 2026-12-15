@@ -118,3 +118,12 @@ textarea{resize:vertical;font-size:15px}
 #tap p{font-size:18px;margin:0 0 18px}
 #tap button{font-size:22px;padding:18px 32px}
 @media(max-width:560px){.busrow{grid-template-columns:1fr 1fr}.bus.ack{grid-column:span 2}}
+.live{font-size:11px;font-weight:700;letter-spacing:.05em;background:var(--live);color:#fff;border-radius:6px;padding:2px 8px}
+.mirror{background:#000;border:1px solid var(--line);border-radius:12px;aspect-ratio:16/10;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;margin-bottom:12px}
+.mirror.flash{animation:flT .9s ease-out}
+.mSrc{font-family:Archivo;font-weight:900;font-size:clamp(36px,5vw,64px);line-height:.95;overflow-wrap:anywhere}
+.mTrans{font-family:Archivo;font-weight:900;font-size:22px;color:var(--acc);margin-top:6px}
+.mTrans:empty,.mDesc:empty{display:none}
+.mDesc{font-family:Archivo;font-weight:700;font-size:18px;margin-top:6px;overflow-wrap:anywhere}
+.mMeta{color:var(--mute);font-size:12px;margin-top:8px}
+.ackstat{font-size:18px}

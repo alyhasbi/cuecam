@@ -57,13 +57,19 @@
       <div class="lbl">3. Pesan</div>
       <input id="desc" placeholder="Contoh: FOCUS KE ABC" autocomplete="off" enterkeyhint="send">
       <div class="chips small" id="quick"></div>
-      <div id="preview"><div class="c">Yang akan muncul di layar switcherman</div><div class="s" id="pvS"></div><div class="t" id="pvT"></div><div class="d" id="pvD"></div></div>
+      <div id="preview"><div class="c">Akan dikirim</div><div class="s" id="pvS"></div><div class="t" id="pvT"></div><div class="d" id="pvD"></div></div>
       <button id="send" class="primary sendbtn">KIRIM</button>
       <div class="note">Enter di kolom pesan juga mengirim. Angka 1 sampai 9 memilih kamera.</div>
     </div>
     <div class="side">
       <div class="card">
-        <div class="lbl">Status switcherman</div>
+        <div class="between"><div class="lbl">Sedang tampil di layar switcherman</div><span class="live">LIVE</span></div>
+        <div class="mirror" id="mirror">
+          <div class="mSrc" id="mSrc">MENUNGGU</div>
+          <div class="mTrans" id="mTrans"></div>
+          <div class="mDesc" id="mDesc">Belum ada perintah</div>
+          <div class="mMeta" id="mMeta"></div>
+        </div>
         <div id="ackStat" class="ackstat">Belum ada perintah</div>
       </div>
       <div class="card">
