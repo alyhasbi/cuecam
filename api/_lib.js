@@ -5,19 +5,21 @@ const COOKIE = 'cuecam_session';
 const MAX_AGE = 60 * 60 * 24 * 30;
 
 export const DEFAULT_CONFIG = {
-  title: 'CueCam',
-  cameras: [
+  title: 'CueCam Switcher',
+  sources: [
     { id: 'c1', name: 'CAM 1' },
     { id: 'c2', name: 'CAM 2' },
     { id: 'c3', name: 'CAM 3' },
-    { id: 'c4', name: 'CAM 4' }
+    { id: 'c4', name: 'CAM 4' },
+    { id: 'vt', name: 'VT' },
+    { id: 'gfx', name: 'GRAFIS' }
   ],
-  shots: ['ECU', 'CU', 'MCU', 'MS', 'MLS', 'LS', 'WS', '2 SHOT', 'GROUP', 'OTS', 'POV', 'INSERT', 'PAN', 'TILT', 'ZOOM IN', 'ZOOM OUT'],
-  quick: ['PEMBICARA', 'MODERATOR', 'PENONTON', 'PANGGUNG', 'MC']
+  transitions: ['CUT', 'MIX', 'WIPE', 'DIP', 'FADE TO BLACK'],
+  quick: ['SHOT PEMBICARA', 'SHOT MODERATOR', 'SHOT PENONTON', 'WIDE PANGGUNG', 'LOWER THIRD', 'PPT']
 };
 
 function emptyState() {
-  return { v: 0, config: DEFAULT_CONFIG, cues: {}, live: null, history: [] };
+  return { v: 0, config: DEFAULT_CONFIG, program: null, preview: null, last: null, ack: null, history: [] };
 }
 
 /* ---------- storage: Upstash Redis REST, fallback memory ---------- */
@@ -45,7 +47,11 @@ export async function readState() {
   if (!raw) return emptyState();
   try {
     const s = JSON.parse(raw);
-    return { ...emptyState(), ...s, config: { ...DEFAULT_CONFIG, ...(s.config || {}) } };
+    const c = s.config || {};
+    if (!c.sources && c.cameras) c.sources = c.cameras;
+    const config = { title: c.title || DEFAULT_CONFIG.title, sources: c.sources || DEFAULT_CONFIG.sources, transitions: c.transitions || DEFAULT_CONFIG.transitions, quick: c.quick || DEFAULT_CONFIG.quick };
+    const base = emptyState();
+    return { v: s.v || 0, config, program: s.program ?? null, preview: s.preview ?? null, last: s.last ?? null, ack: s.ack ?? null, history: Array.isArray(s.history) && s.history[0]?.mode ? s.history : base.history };
   } catch {
     return emptyState();
   }

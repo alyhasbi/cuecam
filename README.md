@@ -1,10 +1,10 @@
-# CueCam
+# CueCam Switcher
 
-Aplikasi cue untuk sutradara dan cameraman. Sutradara memilih tipe shot, kamera, dan deskripsi (misal "SHOT PAK ABC"). Cameraman melihat perintahnya layar penuh di HP, lengkap dengan kedip, bunyi, dan tally ON AIR.
+Aplikasi shot calling dari sutradara ke switcherman. Sutradara memilih transisi (CUT, MIX, WIPE), source (CAM 1, VT, GRAFIS, dan lainnya), dan deskripsi (misal "SHOT PAK ABC"), lalu mengirim **STANDBY** (siapkan di preview) atau **TAKE** (langsung ke program). Switcherman melihat perintahnya layar penuh di HP atau tablet, lengkap dengan status PGM dan PVW, kedip warna, bunyi, dan tombol **OK, SIAP** yang terlihat di panel sutradara.
 
 ## Akses
-* **PIN control**: panel sutradara, kirim cue, tally, pengaturan kamera.
-* **PIN view**: hanya tampilan cameraman.
+* **PIN control**: panel sutradara, kirim perintah, pengaturan source dan transisi.
+* **PIN view**: hanya layar switcherman, plus tombol konfirmasi.
 
 Login tersimpan 30 hari per perangkat.
 

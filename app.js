@@ -3,16 +3,15 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hhmm = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-let S = null;            // state from server
-let role = null;
-let sel = { shot: null, cam: null };
-let pollTimer = null, failCount = 0, shownT = 0, audioCtx = null, wake = null;
+let S = null, role = null;
+let sel = { trans: null, src: null };
+let pollTimer = null, failCount = 0, shownId = null, audioCtx = null, wake = null;
 
-try { const s = JSON.parse(localStorage.getItem('cuecam_sel') || '{}'); sel = { ...sel, ...s }; } catch {}
-const saveSel = () => { try { localStorage.setItem('cuecam_sel', JSON.stringify(sel)); } catch {} };
+try { sel = { ...sel, ...JSON.parse(localStorage.getItem('cuecam_sel2') || '{}') }; } catch {}
+const saveSel = () => { try { localStorage.setItem('cuecam_sel2', JSON.stringify(sel)); } catch {} };
 
-const cams = () => S?.config?.cameras || [];
-const camName = id => id === 'all' ? 'SEMUA KAMERA' : (cams().find(c => c.id === id)?.name || id);
+const srcs = () => S?.config?.sources || [];
+const srcName = id => srcs().find(c => c.id === id)?.name || (id ? id : '—');
 
 /* ---------------- network ---------------- */
 async function api(path, body) {
@@ -22,202 +21,202 @@ async function api(path, body) {
   if (!r.ok) throw new Error(j.error || 'Gagal ' + r.status);
   return j;
 }
-
 async function poll() {
   clearTimeout(pollTimer);
   try {
     const j = await api('/api/state?v=' + (S?.v || 0));
-    failCount = 0;
-    setConn(true);
+    failCount = 0; setConn(true);
     if (!j.same) { S = j; role = j.role; render(); }
-  } catch (e) {
-    failCount++;
-    if (role) setConn(false);
-  }
-  if (role) pollTimer = setTimeout(poll, document.hidden ? 3000 : (failCount ? 2000 : 700));
+  } catch { failCount++; if (role) setConn(false); }
+  if (role) pollTimer = setTimeout(poll, document.hidden ? 3000 : (failCount ? 2000 : 600));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && role) poll(); });
-
 function setConn(ok) {
-  for (const id of ['ctlDot', 'camDot']) { const d = $(id); d.classList.toggle('on', ok); d.classList.toggle('bad', !ok); }
+  for (const id of ['ctlDot', 'swDot']) { const d = $(id); d.classList.toggle('on', ok); d.classList.toggle('bad', !ok); }
   $('ctlStat').textContent = ok ? 'Tersambung' : 'Koneksi terputus';
 }
 
 /* ---------------- routing ---------------- */
-function show(name) {
-  for (const id of ['login', 'home', 'control', 'camv']) $(id).classList.toggle('hide', id !== name);
+function show(name) { for (const id of ['login', 'home', 'control', 'sw']) $(id).classList.toggle('hide', id !== name); }
+function view() {
+  if (!role) return 'login';
+  const h = location.hash.slice(1);
+  if (role === 'view') return 'sw';
+  if (h === 'control') return 'control';
+  if (h === 'switcher') return 'sw';
+  return 'home';
 }
-
 function route() {
-  if (!role) { show('login'); return; }
-  const h = decodeURIComponent(location.hash.slice(1));
-  if (h === 'control' && role === 'control') { show('control'); renderControl(); }
-  else if (h.startsWith('cam-')) { show('camv'); shownT = 0; renderCam(true); }
-  else { show('home'); renderHome(); }
+  const v = view(); show(v);
+  if (v === 'sw') shownId = null;
+  render();
 }
 addEventListener('hashchange', route);
-
 function render() {
-  document.title = (S?.config?.title || 'CueCam');
-  $('memWarn').classList.toggle('hide', !!S?.persistent);
-  const h = location.hash.slice(1);
-  if (!role) return show('login');
-  if (h === 'control' && role === 'control') renderControl();
-  else if (h.startsWith('cam-')) renderCam(false);
-  else renderHome();
-  if ($('login').classList.contains('hide') === false) route();
+  if (!S) return;
+  document.title = S.config.title;
+  $('memWarn').classList.toggle('hide', !!S.persistent);
+  const v = view();
+  if (v === 'control') renderControl();
+  else if (v === 'sw') renderSwitcher();
+  else if (v === 'home') $('homeTitle').textContent = S.config.title;
 }
 
 /* ---------------- login ---------------- */
 $('loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  $('loginErr').textContent = '';
+  e.preventDefault(); $('loginErr').textContent = '';
   try {
     const j = await api('/api/login', { pin: $('pin').value });
-    role = j.role; $('pin').value = '';
-    S = null; await poll(); route();
+    role = j.role; $('pin').value = ''; S = null;
+    await poll(); route();
   } catch (err) { $('loginErr').textContent = err.message; }
 });
 async function logout() { try { await api('/api/logout', {}); } catch {} role = null; S = null; clearTimeout(pollTimer); location.hash = ''; show('login'); }
-$('logout1').onclick = logout;
-
-/* ---------------- home ---------------- */
-function renderHome() {
-  $('homeTitle').textContent = S?.config?.title || 'CueCam';
-  $('homeRole').textContent = role === 'control' ? 'Kamu masuk dengan akses control.' : 'Kamu masuk dengan akses view.';
-  $('goControl').classList.toggle('hide', role !== 'control');
-  $('homeCams').innerHTML = cams().map(c => `<button data-c="${esc(c.id)}">${esc(c.name)}</button>`).join('');
-}
-$('homeCams').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = 'cam-' + b.dataset.c; };
+$('logout1').onclick = logout; $('logout2').onclick = logout;
 $('goControl').onclick = () => location.hash = 'control';
+$('goSwitcher').onclick = () => location.hash = 'switcher';
 $('toHome').onclick = () => location.hash = '';
+$('swMenu').onclick = () => location.hash = '';
 
 /* ---------------- control ---------------- */
 function renderControl() {
-  if (!S) return;
   const cfg = S.config;
   $('ctlTitle').textContent = cfg.title;
-  if (!sel.shot || !cfg.shots.includes(sel.shot)) sel.shot = cfg.shots[0];
-  if (!sel.cam || (sel.cam !== 'all' && !cfg.cameras.some(c => c.id === sel.cam))) sel.cam = cfg.cameras[0]?.id;
+  if (!sel.trans || !cfg.transitions.includes(sel.trans)) sel.trans = cfg.transitions[0];
+  if (!sel.src || !cfg.sources.some(c => c.id === sel.src)) sel.src = cfg.sources[0]?.id;
   const sig = JSON.stringify(cfg);
-  if ($('shots').dataset.sig !== sig) {
-    $('shots').dataset.sig = sig;
-    $('shots').innerHTML = cfg.shots.map(s => `<button data-s="${esc(s)}">${esc(s)}</button>`).join('');
-    $('cams').innerHTML = cfg.cameras.map((c, i) => `<button data-c="${esc(c.id)}" title="Shortcut ${i + 1}">${esc(c.name)}</button>`).join('') + `<button data-c="all">SEMUA</button>`;
+  if ($('trans').dataset.sig !== sig) {
+    $('trans').dataset.sig = sig;
+    $('trans').innerHTML = cfg.transitions.map(s => `<button data-s="${esc(s)}">${esc(s)}</button>`).join('');
+    $('srcs').innerHTML = cfg.sources.map((c, i) => `<button data-c="${esc(c.id)}" title="Shortcut ${i + 1}">${esc(c.name)}</button>`).join('');
     $('quick').innerHTML = cfg.quick.map(q => `<button data-t="${esc(q)}">${esc(q)}</button>`).join('');
-    $('tally').innerHTML = cfg.cameras.map(c => `<button data-c="${esc(c.id)}">${esc(c.name)}</button>`).join('');
   }
+  $('busPgm').textContent = S.program ? srcName(S.program) : '—';
+  $('busPvw').textContent = S.preview ? srcName(S.preview.src) : '—';
+  $('busAck').textContent = !S.last ? '—' : S.ack?.id === S.last.id ? 'Diterima ✓ ' + hhmm(S.ack.t) : 'Belum konfirmasi';
+  $('busAck').style.color = S.ack?.id === S.last?.id ? '#4be08f' : '';
+  $('takeStandby').disabled = !S.preview;
+  $('tsName').textContent = S.preview ? '· ' + srcName(S.preview.src) : '';
+  document.querySelectorAll('#srcs button').forEach(b => {
+    b.classList.toggle('pg', b.dataset.c === S.program);
+    b.classList.toggle('pv', b.dataset.c === S.preview?.src);
+  });
   paintSel();
-  document.querySelectorAll('#tally button').forEach(b => b.classList.toggle('on', b.dataset.c === S.live));
-  $('nowList').innerHTML = cfg.cameras.map(c => {
-    const q = S.cues[c.id];
-    return `<div class="${S.live === c.id ? 'on' : ''}"><b>${esc(c.name)}</b><span>${q ? esc(q.shot + (q.desc ? ' · ' + q.desc : '')) : '<span class="mute">kosong</span>'}</span></div>`;
-  }).join('');
-  $('hist').innerHTML = S.history.slice(0, 30).map((h, i) =>
-    `<li><span class="t">${esc(hhmm(h.t))}</span><span class="x"><b>${esc(camName(h.cam))} · ${esc(h.shot)}</b> ${esc(h.desc)}</span><button data-i="${i}">Ulang</button></li>`
-  ).join('') || '<li class="t">Belum ada cue</li>';
+  $('hist').innerHTML = S.history.slice(0, 40).map((h, i) =>
+    `<li><span class="t">${esc(hhmm(h.t))}</span><span class="m ${h.mode}">${h.mode === 'take' ? 'TAKE' : 'SB'}</span><span class="x"><b>${esc(srcName(h.src))}</b> ${esc(h.trans)}${h.desc ? ' · ' + esc(h.desc) : ''}</span><button data-i="${i}">Ulang</button></li>`
+  ).join('') || '<li class="t">Belum ada perintah</li>';
 }
 function paintSel() {
-  document.querySelectorAll('#shots button').forEach(b => b.classList.toggle('sel', b.dataset.s === sel.shot));
-  document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('sel', b.dataset.c === sel.cam));
-  $('pvC').textContent = 'Pratinjau untuk ' + camName(sel.cam);
-  $('pvS').textContent = sel.shot || '';
+  document.querySelectorAll('#trans button').forEach(b => b.classList.toggle('sel', b.dataset.s === sel.trans));
+  document.querySelectorAll('#srcs button').forEach(b => b.classList.toggle('sel', b.dataset.c === sel.src));
+  $('pvS').textContent = `${srcName(sel.src)}  ·  ${sel.trans || ''}`;
   $('pvD').textContent = $('desc').value.trim().toUpperCase();
   saveSel();
 }
-$('shots').onclick = e => { const b = e.target.closest('button'); if (b) { sel.shot = b.dataset.s; paintSel(); } };
-$('cams').onclick = e => { const b = e.target.closest('button'); if (b) { sel.cam = b.dataset.c; paintSel(); } };
-$('quick').onclick = e => { const b = e.target.closest('button'); if (b) { $('desc').value = 'SHOT ' + b.dataset.t; paintSel(); $('desc').focus(); } };
+$('trans').onclick = e => { const b = e.target.closest('button'); if (b) { sel.trans = b.dataset.s; paintSel(); } };
+$('srcs').onclick = e => { const b = e.target.closest('button'); if (b) { sel.src = b.dataset.c; paintSel(); } };
+$('quick').onclick = e => { const b = e.target.closest('button'); if (b) { $('desc').value = b.dataset.t; paintSel(); $('desc').focus(); } };
 $('desc').oninput = paintSel;
-$('desc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sendCue(); } };
-$('send').onclick = () => sendCue();
-document.querySelectorAll('#control [data-q]').forEach(b => b.onclick = () => sendCue({ shot: b.dataset.q, desc: '' }));
-$('hist').onclick = e => { const b = e.target.closest('button'); if (!b) return; const h = S.history[+b.dataset.i]; if (h) sendCue({ shot: h.shot, desc: h.desc, cam: h.cam }); };
-$('tally').onclick = e => { const b = e.target.closest('button'); if (b) act({ type: 'live', cam: S.live === b.dataset.c ? null : b.dataset.c }); };
-$('tallyOff').onclick = () => act({ type: 'live', cam: null });
+$('desc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(e.shiftKey ? 'take' : 'standby'); } };
+$('sendStandby').onclick = () => send('standby');
+$('sendTake').onclick = () => send('take');
+$('takeStandby').onclick = () => act({ type: 'takeStandby' });
 $('clearHist').onclick = () => act({ type: 'clearHistory' });
+$('resetBus').onclick = () => act({ type: 'reset' });
+$('hist').onclick = e => { const b = e.target.closest('button'); if (!b) return; const h = S.history[+b.dataset.i]; if (h) act({ type: 'cue', mode: h.mode, src: h.src, trans: h.trans, desc: h.desc }); };
 document.addEventListener('keydown', e => {
-  if ($('control').classList.contains('hide') || !$('settings').classList.contains('hide')) return;
+  if (view() !== 'control' || !$('settings').classList.contains('hide')) return;
   if (e.target.matches('input,textarea')) return;
   const n = Number(e.key);
-  if (n >= 1 && n <= 9 && cams()[n - 1]) { sel.cam = cams()[n - 1].id; paintSel(); }
+  if (n >= 1 && n <= 9 && srcs()[n - 1]) { sel.src = srcs()[n - 1].id; paintSel(); }
+  if (e.code === 'Space' && S?.preview) { e.preventDefault(); act({ type: 'takeStandby' }); }
 });
-
 async function act(body) {
   try { await api('/api/action', body); await poll(); }
   catch (e) { $('ctlStat').textContent = e.message; }
 }
-async function sendCue(o = {}) {
-  const body = { type: 'cue', shot: o.shot ?? sel.shot, desc: o.desc ?? $('desc').value, cam: o.cam ?? sel.cam };
-  if (o.shot === undefined) $('desc').value = '';
-  paintSel();
-  const btn = $('send'); btn.textContent = 'MENGIRIM…';
+async function send(mode) {
+  const body = { type: 'cue', mode, src: sel.src, trans: sel.trans, desc: $('desc').value };
+  $('desc').value = ''; paintSel();
   await act(body);
-  btn.textContent = 'TERKIRIM ✓'; setTimeout(() => btn.textContent = 'KIRIM CUE', 900);
 }
 
 /* ---------------- settings ---------------- */
 let draft = null;
 $('openSettings').onclick = () => {
   const c = S.config;
-  draft = c.cameras.map(x => ({ ...x }));
+  draft = c.sources.map(x => ({ ...x }));
   $('sTitle').value = c.title;
-  $('sShots').value = c.shots.join('\n');
+  $('sTrans').value = c.transitions.join('\n');
   $('sQuick').value = c.quick.join('\n');
   $('setErr').textContent = '';
   paintDraft();
   $('settings').classList.remove('hide');
 };
 $('closeSettings').onclick = () => $('settings').classList.add('hide');
-function syncDraft() { document.querySelectorAll('#sCams input').forEach((inp, i) => { if (draft[i]) draft[i].name = inp.value; }); }
+function syncDraft() { document.querySelectorAll('#sSrcs input').forEach((inp, i) => { if (draft[i]) draft[i].name = inp.value; }); }
 function paintDraft() {
-  $('camCount').textContent = draft.length;
-  $('sCams').innerHTML = draft.map((c, i) => `<div class="r"><span>${i + 1}</span><input value="${esc(c.name)}" maxlength="30" aria-label="Nama kamera ${i + 1}"><button type="button" data-del="${i}" aria-label="Hapus">✕</button></div>`).join('');
+  $('srcCount').textContent = draft.length;
+  $('sSrcs').innerHTML = draft.map((c, i) => `<div class="r"><span>${i + 1}</span><input value="${esc(c.name)}" maxlength="30" aria-label="Nama source ${i + 1}"><button type="button" data-del="${i}" aria-label="Hapus">✕</button></div>`).join('');
 }
-$('camPlus').onclick = () => { syncDraft(); if (draft.length >= 16) return; draft.push({ id: 'c' + Date.now().toString(36), name: 'CAM ' + (draft.length + 1) }); paintDraft(); };
-$('camMinus').onclick = () => { syncDraft(); if (draft.length > 1) { draft.pop(); paintDraft(); } };
-$('sCams').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; syncDraft(); if (draft.length > 1) { draft.splice(+b.dataset.del, 1); paintDraft(); } };
+$('srcPlus').onclick = () => { syncDraft(); if (draft.length >= 24) return; draft.push({ id: 's' + Date.now().toString(36), name: 'CAM ' + (draft.length + 1) }); paintDraft(); };
+$('srcMinus').onclick = () => { syncDraft(); if (draft.length > 1) { draft.pop(); paintDraft(); } };
+$('sSrcs').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; syncDraft(); if (draft.length > 1) { draft.splice(+b.dataset.del, 1); paintDraft(); } };
 $('setForm').addEventListener('submit', async e => {
   e.preventDefault(); syncDraft();
-  const lines = v => v.split(/\n|,/).map(s => s.trim()).filter(Boolean);
+  const lines = v => v.split('\n').map(s => s.trim()).filter(Boolean);
   try {
-    await api('/api/action', { type: 'config', config: { title: $('sTitle').value, cameras: draft, shots: lines($('sShots').value), quick: lines($('sQuick').value) } });
+    await api('/api/action', { type: 'config', config: { title: $('sTitle').value, sources: draft, transitions: lines($('sTrans').value), quick: lines($('sQuick').value) } });
     $('settings').classList.add('hide');
     await poll();
   } catch (err) { $('setErr').textContent = err.message; }
 });
 
-/* ---------------- camera view ---------------- */
-function renderCam(first) {
-  if (!S) return;
-  const id = decodeURIComponent(location.hash.slice(5));
-  const cam = cams().find(c => c.id === id);
-  if (!cam) { $('cMe').textContent = 'Kamera tidak ada'; $('cShot').textContent = '—'; $('cDesc').textContent = 'Kamera ini sudah dihapus. Pilih kamera lain.'; return; }
-  $('cMe').textContent = cam.name;
-  const on = S.live === id;
-  $('camv').classList.toggle('live', on);
-  $('cAir').classList.toggle('hide', !on);
-  const q = S.cues[id];
-  if (!q) { $('cShot').textContent = 'MENUNGGU'; $('cDesc').textContent = 'Belum ada cue dari sutradara'; $('cMeta').textContent = ''; return; }
-  if (q.t === shownT) return;
-  const isNew = shownT !== 0 && !first;
-  shownT = q.t;
-  $('cShot').textContent = q.shot;
-  $('cDesc').textContent = q.desc;
-  $('cMeta').textContent = (q.cam === 'all' ? 'Untuk semua kamera · ' : '') + hhmm(q.t);
+/* ---------------- switcher view ---------------- */
+function renderSwitcher() {
+  $('swMenu').classList.toggle('hide', role !== 'control');
+  $('swPgm').textContent = S.program ? srcName(S.program) : '—';
+  $('swPvw').textContent = S.preview ? srcName(S.preview.src) : '—';
+  const q = S.last;
+  const acked = q && S.ack?.id === q.id;
+  $('ackBtn').disabled = !q || acked;
+  $('ackBtn').textContent = acked ? 'TERKONFIRMASI ✓' : 'OK, SIAP';
+  if (!q) {
+    $('swMode').className = 'mode'; $('swMode').textContent = 'MENUNGGU';
+    $('swSrc').textContent = '—'; $('swTrans').textContent = ''; $('swDesc').textContent = 'Belum ada perintah dari sutradara'; $('swMeta').textContent = '';
+    shownId = null; return;
+  }
+  if (q.id === shownId) return;
+  const isNew = shownId !== null;
+  shownId = q.id;
+  $('swMode').className = 'mode ' + q.mode;
+  $('swMode').textContent = q.mode === 'take' ? 'TAKE' : 'STANDBY';
+  $('swSrc').textContent = srcName(q.src);
+  $('swTrans').textContent = q.trans;
+  $('swDesc').textContent = q.desc;
+  $('swMeta').textContent = hhmm(q.t);
   if (isNew) {
-    const v = $('camv'); v.classList.remove('flash'); void v.offsetWidth; v.classList.add('flash');
-    beep();
-    try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch {}
+    const v = $('sw'); v.classList.remove('flashT', 'flashS'); void v.offsetWidth;
+    v.classList.add(q.mode === 'take' ? 'flashT' : 'flashS');
+    beep(q.mode === 'take' ? 1046 : 660, q.mode === 'take' ? 2 : 1);
+    try { navigator.vibrate && navigator.vibrate(q.mode === 'take' ? [150, 60, 150] : [100]); } catch {}
   }
 }
-function beep() {
+$('ackBtn').onclick = async () => {
+  if (!S?.last) return;
+  $('ackBtn').disabled = true;
+  try { await api('/api/action', { type: 'ack', id: S.last.id }); await poll(); } catch { $('ackBtn').disabled = false; }
+};
+function beep(freq, times) {
   if (!audioCtx) return;
   try {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.frequency.value = 880; g.gain.setValueAtTime(.25, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + .25);
-    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + .26);
+    for (let i = 0; i < times; i++) {
+      const at = audioCtx.currentTime + i * 0.18;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = freq; g.gain.setValueAtTime(.25, at);
+      g.gain.exponentialRampToValueAtTime(.001, at + .14);
+      o.connect(g).connect(audioCtx.destination); o.start(at); o.stop(at + .15);
+    }
   } catch {}
 }
 async function fs() {
@@ -228,7 +227,6 @@ async function fs() {
   } catch {}
 }
 $('fsBtn').onclick = fs;
-$('switchCam').onclick = () => location.hash = '';
 $('tapBtn').onclick = async () => {
   $('tap').classList.add('hide');
   try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); await audioCtx.resume(); } catch {}
