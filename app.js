@@ -42,7 +42,7 @@ let healing = false;
 async function heal() {
   if (role !== 'control' || !S) return;
   if (S.v) {
-    if (!S.persistent) { try { localStorage.setItem('cuecam_backup', JSON.stringify({ config: S.config, program: S.program, preview: S.preview, last: S.last, history: S.history })); } catch {} }
+    if (!S.persistent) { try { localStorage.setItem('cuecam_backup', JSON.stringify({ config: S.config, last: S.last, history: S.history })); } catch {} }
     return;
   }
   if (healing || S.persistent) return;
@@ -109,25 +109,19 @@ function renderControl() {
     $('srcs').innerHTML = cfg.sources.map((c, i) => `<button data-c="${esc(c.id)}" title="Shortcut ${i + 1}">${esc(c.name)}</button>`).join('');
     $('quick').innerHTML = cfg.quick.map(q => `<button data-t="${esc(q)}">${esc(q)}</button>`).join('');
   }
-  $('busPgm').textContent = S.program ? srcName(S.program) : '—';
-  $('busPvw').textContent = S.preview ? srcName(S.preview.src) : '—';
-  $('busAck').textContent = !S.last ? '—' : S.ack?.id === S.last.id ? 'Diterima ✓ ' + hhmm(S.ack.t) : 'Belum konfirmasi';
-  $('busAck').style.color = S.ack?.id === S.last?.id ? '#4be08f' : '';
-  $('takeStandby').disabled = !S.preview;
-  $('tsName').textContent = S.preview ? '· ' + srcName(S.preview.src) : '';
-  document.querySelectorAll('#srcs button').forEach(b => {
-    b.classList.toggle('pg', b.dataset.c === S.program);
-    b.classList.toggle('pv', b.dataset.c === S.preview?.src);
-  });
+  const acked = S.last && S.ack?.id === S.last.id;
+  $('ackStat').textContent = !S.last ? 'Belum ada perintah' : acked ? 'Diterima ✓ ' + hhmm(S.ack.t) : 'Terkirim, menunggu OK';
+  $('ackStat').classList.toggle('ok', !!acked);
   paintSel();
   $('hist').innerHTML = S.history.slice(0, 40).map((h, i) =>
-    `<li><span class="t">${esc(hhmm(h.t))}</span><span class="m ${h.mode}">${h.mode === 'take' ? 'TAKE' : 'SB'}</span><span class="x"><b>${esc(srcName(h.src))}</b> ${esc(h.trans)}${h.desc ? ' · ' + esc(h.desc) : ''}</span><button data-i="${i}">Ulang</button></li>`
+    `<li><span class="t">${esc(hhmm(h.t))}</span><span class="x"><b>${esc(srcName(h.src))}</b> ${esc(h.trans)}${h.desc ? ' · ' + esc(h.desc) : ''}</span><button data-i="${i}">Ulang</button></li>`
   ).join('') || '<li class="t">Belum ada perintah</li>';
 }
 function paintSel() {
   document.querySelectorAll('#trans button').forEach(b => b.classList.toggle('sel', b.dataset.s === sel.trans));
   document.querySelectorAll('#srcs button').forEach(b => b.classList.toggle('sel', b.dataset.c === sel.src));
-  $('pvS').textContent = `${srcName(sel.src)}  ·  ${sel.trans || ''}`;
+  $('pvS').textContent = srcName(sel.src);
+  $('pvT').textContent = sel.trans || '';
   $('pvD').textContent = $('desc').value.trim().toUpperCase();
   saveSel();
 }
@@ -135,28 +129,26 @@ $('trans').onclick = e => { const b = e.target.closest('button'); if (b) { sel.t
 $('srcs').onclick = e => { const b = e.target.closest('button'); if (b) { sel.src = b.dataset.c; paintSel(); } };
 $('quick').onclick = e => { const b = e.target.closest('button'); if (b) { $('desc').value = b.dataset.t; paintSel(); $('desc').focus(); } };
 $('desc').oninput = paintSel;
-$('desc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(e.shiftKey ? 'take' : 'standby'); } };
-$('sendStandby').onclick = () => send('standby');
-$('sendTake').onclick = () => send('take');
-$('takeStandby').onclick = () => act({ type: 'takeStandby' });
+$('desc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(); } };
+$('send').onclick = () => send();
 $('clearHist').onclick = () => act({ type: 'clearHistory' });
-$('resetBus').onclick = () => act({ type: 'reset' });
-$('hist').onclick = e => { const b = e.target.closest('button'); if (!b) return; const h = S.history[+b.dataset.i]; if (h) act({ type: 'cue', mode: h.mode, src: h.src, trans: h.trans, desc: h.desc }); };
+$('hist').onclick = e => { const b = e.target.closest('button'); if (!b) return; const h = S.history[+b.dataset.i]; if (h) act({ type: 'cue', src: h.src, trans: h.trans, desc: h.desc }); };
 document.addEventListener('keydown', e => {
   if (view() !== 'control' || !$('settings').classList.contains('hide')) return;
   if (e.target.matches('input,textarea')) return;
   const n = Number(e.key);
   if (n >= 1 && n <= 9 && srcs()[n - 1]) { sel.src = srcs()[n - 1].id; paintSel(); }
-  if (e.code === 'Space' && S?.preview) { e.preventDefault(); act({ type: 'takeStandby' }); }
 });
 async function act(body) {
   try { await api('/api/action', body); await poll(); }
   catch (e) { $('ctlStat').textContent = e.message; }
 }
-async function send(mode) {
-  const body = { type: 'cue', mode, src: sel.src, trans: sel.trans, desc: $('desc').value };
+async function send() {
+  const body = { type: 'cue', src: sel.src, trans: sel.trans, desc: $('desc').value };
   $('desc').value = ''; paintSel();
+  const btn = $('send'); btn.textContent = 'MENGIRIM…';
   await act(body);
+  btn.textContent = 'TERKIRIM ✓'; setTimeout(() => btn.textContent = 'KIRIM', 900);
 }
 
 /* ---------------- settings ---------------- */
@@ -193,31 +185,26 @@ $('setForm').addEventListener('submit', async e => {
 /* ---------------- switcher view ---------------- */
 function renderSwitcher() {
   $('swMenu').classList.toggle('hide', role !== 'control');
-  $('swPgm').textContent = S.program ? srcName(S.program) : '—';
-  $('swPvw').textContent = S.preview ? srcName(S.preview.src) : '—';
+  $('swTitle').textContent = S.config.title;
   const q = S.last;
   const acked = q && S.ack?.id === q.id;
   $('ackBtn').disabled = !q || acked;
-  $('ackBtn').textContent = acked ? 'TERKONFIRMASI ✓' : 'OK, SIAP';
+  $('ackBtn').textContent = acked ? 'OK ✓' : 'OK';
   if (!q) {
-    $('swMode').className = 'mode'; $('swMode').textContent = 'MENUNGGU';
-    $('swSrc').textContent = '—'; $('swTrans').textContent = ''; $('swDesc').textContent = 'Belum ada perintah dari sutradara'; $('swMeta').textContent = '';
+    $('swSrc').textContent = 'MENUNGGU'; $('swTrans').textContent = ''; $('swDesc').textContent = 'Belum ada perintah dari sutradara'; $('swMeta').textContent = '';
     shownId = null; return;
   }
   if (q.id === shownId) return;
   const isNew = shownId !== null;
   shownId = q.id;
-  $('swMode').className = 'mode ' + q.mode;
-  $('swMode').textContent = q.mode === 'take' ? 'TAKE' : 'STANDBY';
   $('swSrc').textContent = srcName(q.src);
   $('swTrans').textContent = q.trans;
   $('swDesc').textContent = q.desc;
   $('swMeta').textContent = hhmm(q.t);
   if (isNew) {
-    const v = $('sw'); v.classList.remove('flashT', 'flashS'); void v.offsetWidth;
-    v.classList.add(q.mode === 'take' ? 'flashT' : 'flashS');
-    beep(q.mode === 'take' ? 1046 : 660, q.mode === 'take' ? 2 : 1);
-    try { navigator.vibrate && navigator.vibrate(q.mode === 'take' ? [150, 60, 150] : [100]); } catch {}
+    const v = $('sw'); v.classList.remove('flashT'); void v.offsetWidth; v.classList.add('flashT');
+    beep(1046, 2);
+    try { navigator.vibrate && navigator.vibrate([150, 60, 150]); } catch {}
   }
 }
 $('ackBtn').onclick = async () => {

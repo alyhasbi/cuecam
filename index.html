@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d0f12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>CueCam Switcher</title>
+<title>CueCam</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -48,32 +48,26 @@
     <div class="info hide" id="memWarn">Berjalan tanpa database. Biarkan panel sutradara ini tetap terbuka selama acara, karena panel ini yang menyimpan cadangan pengaturan dan perintah.</div>
   </header>
 
-  <div class="busrow">
-    <div class="bus pgm"><span>PGM</span><b id="busPgm">—</b></div>
-    <div class="bus pvw"><span>PVW</span><b id="busPvw">—</b></div>
-    <div class="bus ack"><span>Switcher</span><b id="busAck">—</b></div>
-  </div>
-
   <div class="ctl">
     <div class="card">
-      <div class="lbl">1. Transisi</div>
-      <div class="chips" id="trans"></div>
-      <div class="lbl">2. Source</div>
+      <div class="lbl">1. Kamera</div>
       <div class="chips src" id="srcs"></div>
-      <div class="lbl">3. Deskripsi</div>
-      <input id="desc" placeholder="Contoh: SHOT PAK ABC" autocomplete="off" enterkeyhint="send">
+      <div class="lbl">2. Transisi</div>
+      <div class="chips" id="trans"></div>
+      <div class="lbl">3. Pesan</div>
+      <input id="desc" placeholder="Contoh: FOCUS KE ABC" autocomplete="off" enterkeyhint="send">
       <div class="chips small" id="quick"></div>
-      <div id="preview"><div class="c">Pratinjau perintah</div><div class="s" id="pvS"></div><div class="d" id="pvD"></div></div>
-      <div class="go">
-        <button id="sendStandby" class="sb">STANDBY<small>siapkan di preview</small></button>
-        <button id="sendTake" class="tk">TAKE<small>langsung ke program</small></button>
-      </div>
-      <button id="takeStandby" class="full tk2">TAKE STANDBY <span id="tsName"></span></button>
-      <div class="note">Enter = STANDBY. Shift + Enter = TAKE. Angka 1 sampai 9 memilih source. Spasi = TAKE STANDBY.</div>
+      <div id="preview"><div class="c">Yang akan muncul di layar switcherman</div><div class="s" id="pvS"></div><div class="t" id="pvT"></div><div class="d" id="pvD"></div></div>
+      <button id="send" class="primary sendbtn">KIRIM</button>
+      <div class="note">Enter di kolom pesan juga mengirim. Angka 1 sampai 9 memilih kamera.</div>
     </div>
     <div class="side">
       <div class="card">
-        <div class="between"><div class="lbl">Riwayat</div><div class="row"><button class="ghost sm" id="resetBus">Reset PGM/PVW</button><button class="ghost sm" id="clearHist">Bersihkan</button></div></div>
+        <div class="lbl">Status switcherman</div>
+        <div id="ackStat" class="ackstat">Belum ada perintah</div>
+      </div>
+      <div class="card">
+        <div class="between"><div class="lbl">Riwayat</div><button class="ghost sm" id="clearHist">Bersihkan</button></div>
         <ul id="hist"></ul>
       </div>
     </div>
@@ -86,17 +80,17 @@
     <div class="between"><h2>Pengaturan</h2><button type="button" class="ghost" id="closeSettings">Tutup</button></div>
     <label class="lbl" for="sTitle">Nama acara</label>
     <input id="sTitle" maxlength="40">
-    <div class="lbl">Jumlah source</div>
+    <div class="lbl">Jumlah kamera</div>
     <div class="row" style="align-items:center">
       <button type="button" id="srcMinus">−</button>
       <span id="srcCount" class="count">6</span>
       <button type="button" id="srcPlus">+</button>
     </div>
-    <div class="lbl">Nama source (kamera, VT, grafis, PPT, dan lainnya)</div>
+    <div class="lbl">Nama kamera</div>
     <div id="sSrcs"></div>
     <label class="lbl" for="sTrans">Daftar transisi (satu per baris)</label>
     <textarea id="sTrans" rows="5"></textarea>
-    <label class="lbl" for="sQuick">Deskripsi cepat (satu per baris)</label>
+    <label class="lbl" for="sQuick">Pesan cepat (satu per baris)</label>
     <textarea id="sQuick" rows="4"></textarea>
     <button class="primary full" type="submit">Simpan</button>
     <div class="err" id="setErr"></div>
@@ -105,20 +99,15 @@
 
 <!-- SWITCHER VIEW -->
 <section id="sw" class="hide">
-  <div class="top">
-    <div class="bus pgm"><span>PGM</span><b id="swPgm">—</b></div>
-    <div class="bus pvw"><span>PVW</span><b id="swPvw">—</b></div>
-    <span class="status"><span class="dot" id="swDot"></span></span>
-  </div>
+  <div class="top"><span class="mute" id="swTitle"></span><span class="status"><span class="dot" id="swDot"></span></span></div>
   <div class="main">
-    <div id="swMode" class="mode">MENUNGGU</div>
-    <div id="swSrc">—</div>
+    <div id="swSrc">MENUNGGU</div>
     <div id="swTrans"></div>
     <div id="swDesc">Belum ada perintah dari sutradara</div>
     <div id="swMeta"></div>
   </div>
   <div class="bot">
-    <button id="ackBtn" class="ackbtn" disabled>OK, SIAP</button>
+    <button id="ackBtn" class="ackbtn" disabled>OK</button>
     <button id="fsBtn">Layar penuh</button>
     <button id="swMenu" class="hide">Menu</button>
     <button id="logout2">Keluar</button>

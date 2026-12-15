@@ -52,8 +52,9 @@ input,textarea{width:100%;font-size:17px;padding:12px 14px;border-radius:10px;bo
 .chips.small{margin-top:8px}
 .chips.small button{font-family:Inter;font-weight:600;font-size:14px;min-height:38px}
 #preview{margin-top:14px;padding:14px;border-radius:10px;background:#0f1115;border:1px dashed var(--line);font-family:Archivo}
-#preview .s{font-size:30px;font-weight:900;color:var(--acc);line-height:1.1}
-#preview .d{font-size:18px}
+#preview .s{font-size:34px;font-weight:900;line-height:1.1}
+#preview .d{font-size:20px}
+#preview .t{font-size:20px;color:var(--acc);font-weight:900}
 #preview .c{font-size:13px;color:var(--mute);font-family:Inter}
 .busrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .bus{border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;border:2px solid var(--line);background:var(--panel)}
@@ -62,6 +63,9 @@ input,textarea{width:100%;font-size:17px;padding:12px 14px;border-radius:10px;bo
 .bus.pgm{border-color:var(--live)}.bus.pgm b{color:#ff6b6b}
 .bus.pvw{border-color:var(--ok)}.bus.pvw b{color:#4be08f}
 .bus.ack b{font-size:18px}
+.sendbtn{width:100%;margin-top:16px;min-height:72px;font-size:26px}
+.ackstat{font-family:Archivo;font-size:22px;font-weight:700;color:var(--mute)}
+.ackstat.ok{color:#4be08f}
 .go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .go button{min-height:84px;font-family:Archivo;font-size:26px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
 .go small{font-family:Inter;font-size:12px;font-weight:600;opacity:.8;margin-top:4px}
@@ -91,9 +95,9 @@ textarea{resize:vertical;font-size:15px}
 #sw{position:fixed;inset:0;display:flex;flex-direction:column;background:#000}
 #sw.flashT{animation:flT .9s ease-out}
 #sw.flashS{animation:flS .9s ease-out}
-@keyframes flT{0%{background:var(--live)}100%{background:#000}}
+@keyframes flT{0%{background:var(--acc)}100%{background:#000}}
 @keyframes flS{0%{background:#0a7a3e}100%{background:#000}}
-#sw .top{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:stretch;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+#sw .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
 #sw .top .bus b{font-size:clamp(20px,6vw,44px)}
 #sw .top .status{align-self:center}
 #sw .main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px 20px}

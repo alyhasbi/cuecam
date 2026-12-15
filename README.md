@@ -1,6 +1,6 @@
-# CueCam Switcher
+# CueCam
 
-Aplikasi shot calling dari sutradara ke switcherman. Sutradara memilih transisi (CUT, MIX, WIPE), source (CAM 1, VT, GRAFIS, dan lainnya), dan deskripsi (misal "SHOT PAK ABC"), lalu mengirim **STANDBY** (siapkan di preview) atau **TAKE** (langsung ke program). Switcherman melihat perintahnya layar penuh di HP atau tablet, lengkap dengan status PGM dan PVW, kedip warna, bunyi, dan tombol **OK, SIAP** yang terlihat di panel sutradara.
+Perintah dari sutradara ke switcherman. Sutradara memilih **kamera**, **transisi** (CUT, MIX, WIPE, dan lainnya), dan menulis **pesan** (misal "FOCUS KE ABC"), lalu menekan KIRIM. Layar switcherman di HP atau tablet langsung menampilkan ketiganya dalam huruf besar, dengan kedip, bunyi, dan tombol OK yang terlihat di panel sutradara.
 
 ## Akses
 * **PIN control**: panel sutradara, kirim perintah, pengaturan source dan transisi.
