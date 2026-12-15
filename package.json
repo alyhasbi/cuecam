@@ -1,0 +1,11 @@
+{
+  "name": "cuecam",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Director cue untuk cameraman: sutradara kirim tipe shot, kamera, dan deskripsi, cameraman melihatnya layar penuh di HP.",
+  "scripts": {
+    "dev": "node scripts/dev.js"
+  },
+  "engines": { "node": ">=20" }
+}

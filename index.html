@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>CueCam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="screen hide">
+  <form class="box" id="loginForm">
+    <h1>CueCam</h1>
+    <p class="mute">Masukkan PIN. PIN control untuk sutradara, PIN view untuk cameraman.</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" required>
+    <button class="primary" type="submit">Masuk</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</section>
+
+<!-- HOME -->
+<section id="home" class="screen hide">
+  <div class="box wide">
+    <div class="between"><h1 id="homeTitle">CueCam</h1><button id="logout1" class="ghost">Keluar</button></div>
+    <p class="mute" id="homeRole"></p>
+    <button id="goControl" class="primary big hide">Buka Panel Kontrol</button>
+    <div class="lbl">Tampilan cameraman, pilih kamera</div>
+    <div class="camgrid" id="homeCams"></div>
+  </div>
+</section>
+
+<!-- CONTROL -->
+<section id="control" class="hide">
+  <header class="bar">
+    <div class="between" style="gap:12px;flex-wrap:wrap">
+      <h1 id="ctlTitle">CueCam</h1>
+      <div class="row" style="align-items:center">
+        <span class="status"><span class="dot" id="ctlDot"></span><span id="ctlStat">Menghubungkan</span></span>
+        <button class="ghost" id="openSettings">Pengaturan</button>
+        <button class="ghost" id="toHome">Menu</button>
+      </div>
+    </div>
+    <div class="warn hide" id="memWarn">Mode sementara: database belum tersambung. Cue bisa hilang atau tidak sampai. Sambungkan Upstash Redis di Vercel.</div>
+  </header>
+  <div class="ctl">
+    <div class="card">
+      <div class="lbl">1. Tipe shot</div>
+      <div class="chips" id="shots"></div>
+      <div class="lbl">2. Kamera</div>
+      <div class="chips cam" id="cams"></div>
+      <div class="lbl">3. Deskripsi</div>
+      <input id="desc" placeholder="Contoh: SHOT PAK ABC" autocomplete="off" enterkeyhint="send">
+      <div class="chips small" id="quick"></div>
+      <div id="preview"><div class="c" id="pvC"></div><div class="s" id="pvS"></div><div class="d" id="pvD"></div></div>
+      <button id="send" class="primary send">KIRIM CUE</button>
+      <div class="row">
+        <button data-q="STANDBY">Standby</button>
+        <button data-q="HOLD">Hold</button>
+        <button data-q="CLEAR">Clear</button>
+      </div>
+      <div class="note">Enter di kolom deskripsi juga mengirim cue. Shortcut keyboard: angka 1 sampai 9 memilih kamera.</div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <div class="lbl">Tally ON AIR</div>
+        <div class="tally" id="tally"></div>
+        <button id="tallyOff" class="full">Matikan tally</button>
+      </div>
+      <div class="card">
+        <div class="lbl">Cue aktif per kamera</div>
+        <div id="nowList"></div>
+      </div>
+      <div class="card">
+        <div class="between"><div class="lbl">Riwayat cue</div><button class="ghost sm" id="clearHist">Bersihkan</button></div>
+        <ul id="hist"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<div id="settings" class="modal hide">
+  <form class="sheet" id="setForm">
+    <div class="between"><h2>Pengaturan</h2><button type="button" class="ghost" id="closeSettings">Tutup</button></div>
+    <label class="lbl" for="sTitle">Nama acara</label>
+    <input id="sTitle" maxlength="40">
+    <div class="lbl">Jumlah kamera</div>
+    <div class="row" style="align-items:center">
+      <button type="button" id="camMinus">−</button>
+      <span id="camCount" class="count">4</span>
+      <button type="button" id="camPlus">+</button>
+    </div>
+    <div class="lbl">Nama kamera</div>
+    <div id="sCams"></div>
+    <label class="lbl" for="sShots">Daftar tipe shot (satu per baris)</label>
+    <textarea id="sShots" rows="6"></textarea>
+    <label class="lbl" for="sQuick">Deskripsi cepat (satu per baris)</label>
+    <textarea id="sQuick" rows="4"></textarea>
+    <button class="primary full" type="submit">Simpan</button>
+    <div class="err" id="setErr"></div>
+  </form>
+</div>
+
+<!-- CAMERA VIEW -->
+<section id="camv" class="hide">
+  <div class="top"><div class="me" id="cMe">CAM</div><div class="air hide" id="cAir">ON AIR</div><span class="status"><span class="dot" id="camDot"></span></span></div>
+  <div class="main"><div id="cShot">MENUNGGU</div><div id="cDesc">Belum ada cue dari sutradara</div><div id="cMeta"></div></div>
+  <div class="bot"><button id="fsBtn">Layar penuh</button><button id="switchCam">Ganti kamera</button></div>
+  <div id="tap"><div><p>Ketuk untuk layar penuh dan aktifkan bunyi saat cue masuk</p><button id="tapBtn" class="primary">MULAI</button></div></div>
+</section>
+
+<script src="/app.js"></script>
+</body>
+</html>
